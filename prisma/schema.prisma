@@ -1,13 +1,12 @@
 generator client {
     provider = "prisma-client-js"
     binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
+    
 }
-
 datasource db {
     provider = "postgresql"
     url      = env("DATABASE_URL")
 }
-
 model Account {
   id                String  @id @default(cuid())
   userId            String
@@ -21,12 +20,9 @@ model Account {
   scope             String?
   id_token          String? @db.Text
   session_state     String?
-
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   @@unique([provider, providerAccountId])
 }
-
 model Session {
   id           String   @id @default(cuid())
   sessionToken String   @unique
@@ -34,7 +30,6 @@ model Session {
   expires      DateTime
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
-
 model User {
   id               String    @id @default(cuid())
   name             String?
@@ -47,7 +42,6 @@ model User {
   stripeCustomerId String?   @unique
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
-
   accounts         Account[]
   sessions         Session[]
   prompts          Prompt[]
@@ -55,20 +49,16 @@ model User {
   subscriptions    Subscription[]
   transactions     Transaction[]
 }
-
 model VerificationToken {
   identifier String
   token      String   @unique
   expires    DateTime
-
   @@unique([identifier, token])
 }
-
 model Prompt {
   id                String    @id @default(cuid())
   userId            String
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   // Input fields
   rawIdea           String    @db.Text
   mode              String    @default("Hit Song (Vocal)")
@@ -90,27 +80,22 @@ model Prompt {
   artifactSafe      Boolean   @default(true)
   stemSafe          Boolean   @default(true)
   dialogueSafe      Boolean   @default(true)
-
   // Output fields (stored as JSON)
   section0          String?   @db.Text // Settings Summary
   section1          String?   @db.Text // Lyrics/Instrumental Direction
   section2          String?   @db.Text // Style Prompt Variations (JSON array)
   section3          String?   @db.Text // Exclusions
   section4          String?   @db.Text // Optional Control Hints
-
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
-
   favorites         Favorite[]
   sharedPrompt      SharedPrompt?
 }
-
 model Preset {
   id                String    @id @default(cuid())
   name              String    @unique
   description       String?   @db.Text
   category          String    // e.g., "Streaming Hit", "Film Trailer", etc.
-
   // Default values for inputs
   rawIdea           String    @db.Text
   mode              String    @default("Hit Song (Vocal)")
@@ -132,11 +117,9 @@ model Preset {
   artifactSafe      Boolean   @default(true)
   stemSafe          Boolean   @default(true)
   dialogueSafe      Boolean   @default(true)
-
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 }
-
 model Favorite {
   id        String   @id @default(cuid())
   userId    String
@@ -144,10 +127,8 @@ model Favorite {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   prompt    Prompt   @relation(fields: [promptId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
-
   @@unique([userId, promptId])
 }
-
 model SharedPrompt {
   id        String   @id @default(cuid())
   promptId  String   @unique
@@ -157,7 +138,6 @@ model SharedPrompt {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
-
 model Subscription {
   id                   String    @id @default(cuid())
   userId               String
@@ -182,7 +162,6 @@ model Subscription {
   @@index([stripeSubscriptionId])
   @@index([archived])
 }
-
 model Transaction {
   id          String   @id @default(cuid())
   userId      String
@@ -202,7 +181,6 @@ model Transaction {
   @@index([userId])
   @@index([createdAt])
 }
-
 model IntegrationSettings {
   id        String   @id @default(cuid())
   key       String   @unique // e.g., "stripe", "google_sso", "google_analytics"
@@ -213,7 +191,6 @@ model IntegrationSettings {
   
   @@index([key])
 }
-
 model Plan {
   id            String   @id @default(cuid())
   name          String   @unique // "Starter", "Pro", "Enterprise"
@@ -232,7 +209,6 @@ model Plan {
   @@index([isActive])
   @@index([displayOrder])
 }
-
 model LandingPage {
   id          String   @id @default(cuid())
   isEnabled   Boolean  @default(true)
@@ -278,7 +254,6 @@ model LandingPage {
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
 }
-
 model GenerationStats {
   id               String   @id @default(cuid())
   userId           String

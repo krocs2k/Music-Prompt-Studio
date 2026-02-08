@@ -32,3 +32,6 @@ export async function GET() {
     );
   }
 }
+
+// Force dynamic for runtime health checks
+export const dynamic = 'force-dynamic';

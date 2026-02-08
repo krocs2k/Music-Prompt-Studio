@@ -1,4 +1,8 @@
-# Dependencies
+# Lock files (symlinks in development)
+yarn.lock
+package-lock.json
+
+# Node modules
 node_modules
 
 # Build outputs
@@ -8,6 +12,11 @@ out
 dist
 build
 
+# Environment files
+.env
+.env.*
+!.env.example
+
 # Development files
 *.log
 .git
@@ -16,21 +25,10 @@ build
 .idea
 .DS_Store
 
-# Symlinks (critical for Coolify/Docker)
-yarn.lock
-package-lock.json
-
-# Test files
-__tests__
-coverage
-
-# Environment files (will be provided at runtime)
-.env
-.env.*
-!.env.example
-
 # TypeScript build info
 tsconfig.tsbuildinfo
 
-# Prisma
-prisma/migrations
+# Documentation (not needed in container)
+*.md
+*.pdf
+!README.md
