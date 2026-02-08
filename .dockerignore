@@ -1,0 +1,36 @@
+# Dependencies
+node_modules
+
+# Build outputs
+.next
+.build
+out
+dist
+build
+
+# Development files
+*.log
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Symlinks (critical for Coolify/Docker)
+yarn.lock
+package-lock.json
+
+# Test files
+__tests__
+coverage
+
+# Environment files (will be provided at runtime)
+.env
+.env.*
+!.env.example
+
+# TypeScript build info
+tsconfig.tsbuildinfo
+
+# Prisma
+prisma/migrations

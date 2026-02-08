@@ -1,0 +1,241 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* PWA and Mobile Optimizations */
+@layer utilities {
+  .touch-manipulation {
+    touch-action: manipulation;
+  }
+  
+  .no-tap-highlight {
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  .smooth-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .safe-area-inset {
+    padding-top: env(safe-area-inset-top);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+  }
+}
+
+@layer base {
+  :root {
+    /* Writer's Studio - Warm Parchment Theme */
+    --background: 35 25% 97%;        /* Warm cream/parchment */
+    --foreground: 25 35% 15%;        /* Dark sepia text */
+    --card: 35 20% 94%;              /* Slightly darker parchment */
+    --card-foreground: 25 35% 15%;   /* Dark sepia */
+    --popover: 35 20% 94%;
+    --popover-foreground: 25 35% 15%;
+    --primary: 35 45% 55%;           /* Warm amber/gold */
+    --primary-foreground: 35 25% 97%;
+    --secondary: 30 15% 88%;         /* Soft taupe */
+    --secondary-foreground: 25 35% 15%;
+    --muted: 30 15% 88%;
+    --muted-foreground: 25 20% 45%;  /* Medium brown */
+    --accent: 35 40% 65%;            /* Lighter amber */
+    --accent-foreground: 25 35% 15%;
+    --destructive: 0 65% 50%;
+    --destructive-foreground: 35 25% 97%;
+    --border: 30 15% 85%;            /* Soft warm gray */
+    --input: 30 15% 85%;
+    --ring: 35 45% 55%;
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+  
+  /* Lined notebook paper background with margin line - applied to all pages */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image: 
+      /* Vertical margin line on left */
+      linear-gradient(
+        to right,
+        transparent 0,
+        transparent 39px,
+        hsl(var(--destructive) / 0.35) 39px,
+        hsl(var(--destructive) / 0.35) 41px,
+        transparent 41px
+      ),
+      /* Horizontal ruled lines */
+      repeating-linear-gradient(
+        transparent,
+        transparent 31px,
+        hsl(var(--border) / 0.25) 31px,
+        hsl(var(--border) / 0.25) 32px
+      );
+    background-size: 100% 100%, 100% 32px;
+    background-attachment: fixed;
+  }
+  
+  /* Ensure all page content is above the background */
+  body > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* Suppress hydration warnings */
+[data-hydration-error] {
+  display: none !important;
+}
+
+/* Monospaced font for code/prompt blocks - with vintage typewriter feel */
+.font-mono {
+  font-family: "Courier New", Courier, monospace;
+  letter-spacing: 0.02em;
+}
+
+/* Custom scrollbar - adapts to theme */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--secondary));
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary));
+  border-radius: 8px;
+  border: 2px solid hsl(var(--secondary));
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--accent));
+}
+
+/* Parchment texture effect for cards - subtle only for light themes */
+.card-texture {
+  background-image: 
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 2px,
+      hsl(var(--border) / 0.05) 2px,
+      hsl(var(--border) / 0.05) 4px
+    );
+}
+
+/* Elegant divider */
+.elegant-divider {
+  border-top: 1px solid hsl(var(--border));
+  position: relative;
+}
+
+.elegant-divider::before {
+  content: '◆';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: hsl(var(--background));
+  padding: 0 12px;
+  color: hsl(var(--muted-foreground) / 0.5);
+  font-size: 12px;
+}
+
+/* Mobile-First Enhancements */
+@media (max-width: 768px) {
+  /* Ensure minimum touch target size */
+  button, 
+  a,
+  input[type="button"],
+  input[type="submit"] {
+    min-height: 44px;
+  }
+  
+  /* Better spacing for mobile */
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* Prevents zoom on iOS */
+  }
+  
+  /* Improve readability */
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Tablet Optimizations */
+@media (min-width: 768px) and (max-width: 1024px) {
+  /* Optimize for tablet portrait/landscape */
+  .container {
+    max-width: 100%;
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+/* Prevent text selection on UI elements */
+.no-select {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* Animation for PWA install banner */
+@keyframes slide-in-from-bottom {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-in {
+  animation: slide-in-from-bottom 0.3s ease-out;
+}
+
+/* Safe area support for notched devices */
+@supports (padding: max(0px)) {
+  body {
+    padding-left: max(0px, env(safe-area-inset-left));
+    padding-right: max(0px, env(safe-area-inset-right));
+  }
+}
+
+/* Progress bar animation for prompt generation */
+@keyframes progress-pulse {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-progress-pulse {
+  animation: progress-pulse 1.5s ease-in-out infinite;
+}

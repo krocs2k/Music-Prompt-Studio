@@ -1,0 +1,312 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String?
+  email            String?   @unique
+  emailVerified    DateTime?
+  password         String?
+  image            String?
+  isAdmin          Boolean   @default(false)
+  coins            Int       @default(0)
+  stripeCustomerId String?   @unique
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  accounts         Account[]
+  sessions         Session[]
+  prompts          Prompt[]
+  favorites        Favorite[]
+  subscriptions    Subscription[]
+  transactions     Transaction[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Prompt {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Input fields
+  rawIdea           String    @db.Text
+  mode              String    @default("Hit Song (Vocal)")
+  songTopic         String?   @db.Text
+  hookIdea          String?   @db.Text
+  lyrics            String?   @db.Text
+  tempo             String?
+  key               String?
+  length            String?
+  energyArc         String?
+  vocalType         String?
+  explicitContent   Boolean   @default(false)
+  genre             String
+  genreLock         Boolean   @default(false)
+  commercialIntent  String
+  variationCount    Int
+  variationFocus    String
+  referenceStrength String
+  artifactSafe      Boolean   @default(true)
+  stemSafe          Boolean   @default(true)
+  dialogueSafe      Boolean   @default(true)
+
+  // Output fields (stored as JSON)
+  section0          String?   @db.Text // Settings Summary
+  section1          String?   @db.Text // Lyrics/Instrumental Direction
+  section2          String?   @db.Text // Style Prompt Variations (JSON array)
+  section3          String?   @db.Text // Exclusions
+  section4          String?   @db.Text // Optional Control Hints
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  favorites         Favorite[]
+  sharedPrompt      SharedPrompt?
+}
+
+model Preset {
+  id                String    @id @default(cuid())
+  name              String    @unique
+  description       String?   @db.Text
+  category          String    // e.g., "Streaming Hit", "Film Trailer", etc.
+
+  // Default values for inputs
+  rawIdea           String    @db.Text
+  mode              String    @default("Hit Song (Vocal)")
+  songTopic         String?   @db.Text
+  hookIdea          String?   @db.Text
+  lyrics            String?   @db.Text
+  tempo             String?
+  key               String?
+  length            String?
+  energyArc         String?
+  vocalType         String?
+  explicitContent   Boolean   @default(false)
+  genre             String
+  genreLock         Boolean   @default(false)
+  commercialIntent  String
+  variationCount    Int
+  variationFocus    String
+  referenceStrength String
+  artifactSafe      Boolean   @default(true)
+  stemSafe          Boolean   @default(true)
+  dialogueSafe      Boolean   @default(true)
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  promptId  String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prompt    Prompt   @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, promptId])
+}
+
+model SharedPrompt {
+  id        String   @id @default(cuid())
+  promptId  String   @unique
+  prompt    Prompt   @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  views     Int      @default(0)
+  copies    Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Subscription {
+  id                   String    @id @default(cuid())
+  userId               String
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  stripeSubscriptionId String    @unique
+  stripePriceId        String
+  stripeCurrentPeriodEnd DateTime?
+  
+  status               String    // active, canceled, incomplete, incomplete_expired, past_due, trialing, unpaid
+  planName             String    // "Starter", "Pro", "Enterprise"
+  monthlyCoins         Int       // Coins allocated per month
+  
+  cancelAtPeriodEnd    Boolean   @default(false)
+  canceledAt           DateTime?
+  archived             Boolean   @default(false) // Hide archived subscriptions from default view
+  
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  
+  @@index([userId])
+  @@index([stripeSubscriptionId])
+  @@index([archived])
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type        String   // "generation", "purchase", "admin_credit", "subscription_renewal"
+  amount      Int      // Positive for credit, negative for deduction
+  balance     Int      // Balance after transaction
+  description String   @db.Text
+  
+  // Reference fields
+  promptId    String?  // If type is "generation"
+  metadata    String?  @db.Text // JSON for additional data
+  
+  createdAt   DateTime @default(now())
+  
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model IntegrationSettings {
+  id        String   @id @default(cuid())
+  key       String   @unique // e.g., "stripe", "google_sso", "google_analytics"
+  settings  String   @db.Text // JSON containing all settings for this integration
+  updatedBy String?  // User ID who last updated
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([key])
+}
+
+model Plan {
+  id            String   @id @default(cuid())
+  name          String   @unique // "Starter", "Pro", "Enterprise"
+  description   String   @db.Text
+  price         Float    // Price in dollars
+  monthlyCoins  Int      // Coins allocated (per month for Monthly/Yearly, one-time for One-time)
+  billingPeriod String   @default("Monthly") // "Monthly", "Yearly", or "One-time"
+  stripePriceId String?  @unique // Stripe Price ID for this plan
+  isActive      Boolean  @default(true) // Can be disabled without deletion
+  displayOrder  Int      @default(0) // For sorting plans on pricing page
+  isMostPopular Boolean  @default(false) // Flag for highlighting
+  features      String?  @db.Text // JSON array of feature strings
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@index([isActive])
+  @@index([displayOrder])
+}
+
+model LandingPage {
+  id          String   @id @default(cuid())
+  isEnabled   Boolean  @default(true)
+  
+  // Hero Section
+  heroTitle   String   @default("Transform Your Music Ideas Into Professional Prompts")
+  heroSubtitle String  @db.Text @default("Generate high-quality music prompts with AI-powered precision. Perfect for musicians, producers, and content creators.")
+  heroCTA     String   @default("Get Started Free")
+  
+  // Features Section
+  feature1Title String @default("AI-Powered Generation")
+  feature1Desc  String @db.Text @default("Advanced AI technology creates detailed, professional music prompts tailored to your vision.")
+  
+  feature2Title String @default("Lyrics Generation")
+  feature2Desc  String @db.Text @default("Generate complete song lyrics with refined flow and rhythm in seconds.")
+  
+  feature3Title String @default("Copyright Safe")
+  feature3Desc  String @db.Text @default("Built-in copyright sanitization ensures your prompts are safe for commercial use.")
+  
+  feature4Title String @default("Community Sharing")
+  feature4Desc  String @db.Text @default("Share your best prompts with the community and discover creations from other users.")
+  
+  // Social Proof
+  statsPrompts String @default("10,000+")
+  statsPromptsLabel String @default("Prompts Generated")
+  
+  statsUsers String @default("1,000+")
+  statsUsersLabel String @default("Happy Creators")
+  
+  statsRating String @default("4.9/5")
+  statsRatingLabel String @default("User Rating")
+  
+  // Plans Section
+  showPlans       Boolean @default(true)
+  plansTitle      String @default("Choose Your Plan")
+  plansSubtitle   String @db.Text @default("Select the perfect plan for your creative needs. All plans include AI-powered prompt generation and copyright protection.")
+  
+  // CTA Section
+  ctaTitle    String @default("Ready to Create Amazing Music?")
+  ctaSubtitle String @db.Text @default("Join thousands of creators using Music Prompt Studio to bring their musical ideas to life.")
+  ctaButton   String @default("Start Creating Now")
+  
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+model GenerationStats {
+  id               String   @id @default(cuid())
+  userId           String
+  promptId         String?  // Reference to generated prompt
+  
+  // API details
+  model            String   // "gpt-5-mini", "gemini-3-flash-preview"
+  requestType      String   // "prompt_generation", "lyrics_generation"
+  
+  // Token usage
+  inputTokens      Int
+  outputTokens     Int
+  totalTokens      Int
+  
+  // Cost calculation (in cents for precision)
+  inputCost        Float    // Cost in dollars
+  outputCost       Float    // Cost in dollars
+  totalCost        Float    // Cost in dollars
+  
+  // Metadata
+  success          Boolean  @default(true)
+  errorMessage     String?  @db.Text
+  durationMs       Int?     // Request duration in milliseconds
+  
+  createdAt        DateTime @default(now())
+  
+  @@index([userId])
+  @@index([createdAt])
+  @@index([model])
+  @@index([requestType])
+}
